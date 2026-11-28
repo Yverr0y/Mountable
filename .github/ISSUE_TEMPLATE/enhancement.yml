@@ -1,0 +1,24 @@
+name: Enhancement
+description: Suggest a new feature or a change to an existing one
+title: "[Enhancement] "
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do
+      description: The situation this would help with. A concrete example is more useful than a general wish.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you would like
+      description: How you picture it working on the device.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What you do today instead
+      description: Any workaround you use now, or other approaches you considered.

@@ -19,6 +19,19 @@ that mounts alongside your image for your drivers, keys, apps, whatever really.
 ![Connection page with a mounted image](packaging/store/screenshots/2-connect.png)
 ![Image catalog](packaging/store/screenshots/4-catalog.png)
 
+## Speed
+
+Expect reads of about 20 MB/s, roughly what an ordinary USB 2.0 flash drive
+gives. Reading a whole 6 GB image takes about five minutes, but a live boot only
+reads the parts it needs.
+
+The limit is the microSD card, not the USB port. A PC read an image from
+Mountable at 21.9 MB/s, and reading the same image directly on the device gave
+20.4 to 20.7 MB/s. USB 2.0 drives usually manage 30 to 40 MB/s.
+
+Writes, to a writable image or the files drive, also go to the microSD card and
+are limited by it.
+
 ## Install
 
 The easiest way to get started is to download it from the Cardputer Zero store. 

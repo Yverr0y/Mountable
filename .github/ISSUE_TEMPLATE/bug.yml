@@ -1,0 +1,69 @@
+name: Bug
+description: Something in Mountable does not work as it should
+title: "[Bug] "
+labels: [bug]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open Mountable
+        2. Mount ...
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Mountable version
+      description: Shown in the app's settings, or run `dpkg -s mountable | grep Version` on the device.
+      placeholder: 0.1.0
+    validations:
+      required: true
+  - type: dropdown
+    id: build
+    attributes:
+      label: Build
+      options:
+        - Store (asks for the device password)
+        - Full (mountable-full, service always running)
+        - Installed from source with install.sh
+        - Not sure
+    validations:
+      required: true
+  - type: input
+    id: image
+    attributes:
+      label: Image
+      description: The image that was mounted or downloading, if the problem involves one. Say whether it came from the catalog or is your own.
+      placeholder: Ubuntu Desktop 26.04.1 LTS from the catalog
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Mounted as
+      options:
+        - USB disk
+        - CD-ROM
+        - Not applicable
+  - type: input
+    id: host
+    attributes:
+      label: Computer it was plugged into
+      description: Model and how it boots (UEFI or legacy BIOS), or its operating system if it was already running.
+      placeholder: ThinkPad T480, UEFI
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: |
+        Anything the app showed on screen, plus the service log if you can get it. For the full build:
+        `journalctl -u mountable -n 100 --no-pager`
+      render: text

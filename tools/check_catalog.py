@@ -6,7 +6,9 @@ Usage:
 
 Without flags only the structure of the JSON file is checked, including the
 optional "family" field: entries of one family must be adjacent, share
-category, name and arch, and have distinct versions. With --online
+category, name and arch, and have distinct versions. The optional "group"
+field names the distribution an entry belongs to; the app lists the editions
+of a group together. With --online
 every entry is additionally checked against its download server:
 
   * the URL (after redirects) answers HTTP 200,
@@ -73,7 +75,7 @@ IMAGE_KEYS = {
     "mode": str,
 }
 # Keys that may be left out of an image entry.
-IMAGE_OPTIONAL_KEYS = {"unpacked_size": int, "family": str, "publisher": str}
+IMAGE_OPTIONAL_KEYS = {"unpacked_size": int, "family": str, "group": str, "publisher": str}
 # Fields that every entry of a family must share.
 FAMILY_SHARED_KEYS = ("category", "name", "arch")
 
@@ -227,6 +229,8 @@ def validate(catalog):
         for key in ("version", "arch"):
             if not image[key].strip():
                 errors.append(f"{where}: empty {key}")
+        if "group" in image and not image["group"].strip():
+            errors.append(f"{where}: empty group")
 
         if image["category"] not in category_ids:
             errors.append(f"{where}: unknown category '{image['category']}'")

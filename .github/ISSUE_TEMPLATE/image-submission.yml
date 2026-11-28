@@ -1,0 +1,114 @@
+name: Image submission
+description: Propose an image for the download catalog, or a newer version of one already in it
+title: "[Image] "
+labels: [catalog]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The catalog only links to images on their publisher's own servers or official mirrors, and every entry carries a SHA-256 so the download can be verified on the device.
+
+        If you would rather open a pull request, add the entry to `catalog/catalog.json` and run `python3 tools/check_catalog.py --online`.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind of submission
+      options:
+        - New image
+        - Newer version of an image already in the catalog
+        - An entry is broken or out of date
+    validations:
+      required: true
+  - type: input
+    id: name
+    attributes:
+      label: Name and version
+      placeholder: Ubuntu Desktop 26.04.1 LTS
+    validations:
+      required: true
+  - type: input
+    id: publisher
+    attributes:
+      label: Publisher
+      description: The project or company that builds and hosts the image.
+      placeholder: Canonical
+    validations:
+      required: true
+  - type: input
+    id: homepage
+    attributes:
+      label: Homepage
+      placeholder: https://ubuntu.com/desktop
+    validations:
+      required: true
+  - type: input
+    id: url
+    attributes:
+      label: Download URL
+      description: A direct link to the file on the publisher's server or an official mirror, not a download page.
+      placeholder: https://releases.ubuntu.com/26.04.1/ubuntu-26.04.1-desktop-amd64.iso
+    validations:
+      required: true
+  - type: input
+    id: sha256
+    attributes:
+      label: SHA-256
+      description: The checksum of the file as downloaded (before unpacking, if it is compressed), and a link to where the publisher lists it.
+      placeholder: 601e30fb... from https://releases.ubuntu.com/26.04.1/SHA256SUMS
+    validations:
+      required: true
+  - type: dropdown
+    id: category
+    attributes:
+      label: Category
+      options:
+        - Linux Desktop
+        - Lightweight
+        - Server
+        - Security
+        - Privacy
+        - Rescue & Tools
+        - BSD
+        - Network & Storage
+        - Gaming
+        - Raspberry Pi
+        - Not sure
+    validations:
+      required: true
+  - type: dropdown
+    id: arch
+    attributes:
+      label: Architecture
+      options:
+        - x86_64
+        - aarch64
+        - i386
+        - armhf
+        - Other (say which below)
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Boots as
+      description: Hybrid ISOs and raw disk images boot as a USB disk. Plain ISO 9660 images only boot as a CD-ROM.
+      options:
+        - USB disk
+        - CD-ROM
+        - Not sure
+    validations:
+      required: true
+  - type: dropdown
+    id: tested
+    attributes:
+      label: Have you booted it from Mountable
+      options:
+        - "Yes"
+        - "No"
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else
+      description: What the image is for, what you tested it on, or what is wrong with the current entry.

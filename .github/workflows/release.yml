@@ -1,0 +1,183 @@
+# Builds both packages on every push and pull request. On main, a version in
+# mountable/__init__.py that has no v<version> tag yet is released: the tag
+# and the GitHub release are created with both packages attached, and the
+# store build is submitted to the Cardputer Zero store.
+#
+# To release, raise the version in mountable/__init__.py and app-builder.json
+# and push to main.
+#
+# The store step needs the repository secret CZDEV_TOKEN, a GitHub token for
+# the account that owns the store listing with the public_repo scope. Without
+# the secret the step is skipped. Running the workflow by hand with "store"
+# ticked submits the current release again, for when a submission failed.
+name: Build and release
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      store:
+        description: Submit the current release to the Cardputer Zero store
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      unreleased: ${{ steps.version.outputs.unreleased }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Read the version
+        id: version
+        run: |
+          version=$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' mountable/__init__.py)
+          listed=$(python3 -c 'import json; print(json.load(open("app-builder.json"))["version"])')
+          if [ -z "$version" ]; then
+            echo "::error file=mountable/__init__.py::could not read __version__"
+            exit 1
+          fi
+          if [ "$version" != "$listed" ]; then
+            echo "::error file=app-builder.json::version is $listed but mountable/__init__.py says $version"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if git ls-remote --exit-code --tags origin "refs/tags/v$version" >/dev/null; then
+            echo "unreleased=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "unreleased=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check the sources and the catalog
+        run: |
+          python3 -m compileall -q mountable tools
+          python3 tools/check_catalog.py
+
+      - name: Build the packages
+        run: |
+          packaging/build-deb.sh store
+          packaging/build-deb.sh full
+          dpkg-deb --info "dist/mountable_${{ steps.version.outputs.version }}_arm64.deb"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages
+          path: dist/*.deb
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.build.outputs.unreleased == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: packages
+          path: dist
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > notes.md <<NOTES
+          ## Which file to install
+
+          | File | For | Behaviour |
+          |---|---|---|
+          | \`mountable_${VERSION}_arm64.deb\` | Most people; this is the build in the Cardputer Zero store | Asks for the device password when the app opens. The service stops by itself once the app is closed and nothing is mounted or downloading. |
+          | \`mountable-full_${VERSION}_arm64.deb\` | Installing outside the store | Runs the service all the time as root, so the app never asks for a password. |
+
+          Copy the file to the device and run:
+
+              sudo apt install ./mountable_${VERSION}_arm64.deb
+
+          NOTES
+          gh release create "v$VERSION" \
+            "dist/mountable_${VERSION}_arm64.deb" \
+            "dist/mountable-full_${VERSION}_arm64.deb" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "Mountable $VERSION" \
+            --notes-file notes.md \
+            --generate-notes
+
+  store:
+    needs: [build, release]
+    # Runs after a new release, or when asked for by hand (the release job is
+    # then skipped, which is why this cannot rely on the default success check).
+    if: >-
+      !cancelled() && needs.build.result == 'success' && github.ref == 'refs/heads/main' &&
+      (needs.release.result == 'success' ||
+       (needs.release.result == 'skipped' && github.event_name == 'workflow_dispatch' && inputs.store))
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+      CZDEV_TOKEN: ${{ secrets.CZDEV_TOKEN }}
+      # The store's CLI, pinned to a reviewed commit because it runs with CZDEV_TOKEN.
+      CZDEV_REPO: CardputerZero/AppBuilder
+      CZDEV_REF: 18996b694ae305306fc5d457d982cfba0b0e7cc5
+    steps:
+      - name: Check for the store token
+        id: token
+        run: |
+          if [ -n "$CZDEV_TOKEN" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::CZDEV_TOKEN is not set, so $VERSION was not submitted to the store"
+          fi
+
+      - uses: actions/checkout@v7
+        if: steps.token.outputs.present
+        with:
+          persist-credentials: false
+
+      - uses: actions/checkout@v7
+        if: steps.token.outputs.present
+        with:
+          repository: ${{ env.CZDEV_REPO }}
+          ref: ${{ env.CZDEV_REF }}
+          path: .czdev
+          persist-credentials: false
+
+      # The store gets the very file that is attached to the release.
+      - name: Download the released store package
+        if: steps.token.outputs.present
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "v$VERSION" --repo "$GITHUB_REPOSITORY" \
+            --pattern "mountable_${VERSION}_arm64.deb" --dir dist
+
+      - name: Sign in to the store
+        if: steps.token.outputs.present
+        run: |
+          # What "czdev login" would have written after its device-code prompt.
+          GH_TOKEN=$CZDEV_TOKEN gh api user > "$RUNNER_TEMP/user.json"
+          mkdir -p ~/.czdev
+          ( umask 077; jq -n --arg token "$CZDEV_TOKEN" --slurpfile user "$RUNNER_TEMP/user.json" \
+              '{github_token: $token, github_username: $user[0].login}' > ~/.czdev/credentials )
+          # czdev commits the listing and pushes it over SSH; use the token instead.
+          git config --global user.name "$(jq -r '.name // .login' "$RUNNER_TEMP/user.json")"
+          git config --global user.email "$(jq -r '"\(.id)+\(.login)@users.noreply.github.com"' "$RUNNER_TEMP/user.json")"
+          git config --global url."https://x-access-token:${CZDEV_TOKEN}@github.com/".insteadOf "git@github.com:"
+
+      - name: Submit to the store
+        if: steps.token.outputs.present
+        run: .czdev/czdev publish --deb "dist/mountable_${VERSION}_arm64.deb"

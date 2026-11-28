@@ -936,22 +936,28 @@ def entry_state(app, entry):
 
 
 class CatalogList(ListScreen):
-    """A category's images. Versions of one system (a family) share a row that
-    opens a list of just those versions."""
+    """A category's images, in up to three levels.
 
-    def __init__(self, app, category, family=None):
+    A distribution with several editions (a group) is one row that opens a
+    list of its editions; versions of one edition (a family) share a row that
+    opens a list of just those versions.
+    """
+
+    def __init__(self, app, category, family=None, group=None):
         super().__init__(app)
         self.category = category
         self.family = family
-        self.title = category["name"]
+        self.group = group
+        self.title = group or category["name"]
         self.hints = "F/X move   Enter select   I info   Esc back"
 
     def key(self, key):
         if key == "i" and self.rows:
             target = self.rows[self.index][3]
-            if isinstance(target, str):   # a family: describe its newest version
+            if not isinstance(target, dict):   # describe the newest image behind the row
+                field, value = ("family", target) if isinstance(target, str) else target
                 target = next(e for e in self.app.load_catalog().get("images", [])
-                              if e.get("family") == target)
+                              if e.get(field) == value and e["category"] == self.category["id"])
             self.app.push(Info(self.app, target))
         else:
             super().key(key)
@@ -962,23 +968,47 @@ class CatalogList(ListScreen):
             entries = [e for e in entries if e.get("family") == self.family]
             if entries:
                 self.title = entries[0]["name"]
+                if entries[0].get("arch") != "x86_64":
+                    arch = entries[0].get("arch")
+                    self.title += f" · {ARCH_LABELS.get(arch, arch)}"
             self.rows = [(e.get("version", ""), *entry_state(self.app, e), e) for e in entries]
             return
-        families = {}
+        families, groups = {}, {}
         for e in entries:
             if e.get("family"):
                 families.setdefault(e["family"], []).append(e)
-        rows = []
+            if e.get("group"):
+                groups.setdefault(e["group"], []).append(e)
+        if self.group:
+            entries = groups.get(self.group, [])
+        else:   # a group with a single edition is listed as that edition
+            groups = {name: members for name, members in groups.items()
+                      if len({e.get("family") or e["id"] for e in members}) > 1}
+        names = {}
         for e in entries:
+            names.setdefault(e["name"], set()).add(e.get("arch"))
+        rows, shown = [], set()
+        for e in entries:
+            group = e.get("group")
+            if not self.group and group in groups:
+                if group not in shown:
+                    shown.add(group)
+                    rows.append((group, *group_state(self.app, groups[group]), ("group", group)))
+                continue
+            name = e["name"]
+            if len(names[name]) > 1:   # the same edition for several architectures
+                name = f"{name} · {ARCH_LABELS.get(e.get('arch'), e.get('arch'))}"
             versions = families.get(e.get("family"), [])
             if len(versions) < 2:
-                rows.append((f"{e['name']}  {e.get('version', '')}", *entry_state(self.app, e), e))
+                rows.append((f"{name}  {e.get('version', '')}", *entry_state(self.app, e), e))
             elif versions[0] is e:   # one row per family, at its newest version
-                rows.append((e["name"], *family_state(self.app, versions), e["family"]))
+                rows.append((name, *family_state(self.app, versions), e["family"]))
         self.rows = rows
 
     def activate(self, target):
-        if isinstance(target, str):
+        if isinstance(target, tuple):
+            self.app.push(CatalogList(self.app, self.category, group=target[1]))
+        elif isinstance(target, str):
             self.app.push(CatalogList(self.app, self.category, family=target))
         else:
             self.app.push(Entry(self.app, target["id"]))
@@ -1018,6 +1048,22 @@ class Info(Screen):
         verified = entry.get("verified")   # the downloaded file matched this checksum
         mark = ui.text("✔" if verified else "!", (60, y - 1), ui.bold, GOOD if verified else ACCENT)
         ui.text(entry.get("sha256", ""), (64 + mark, y), ui.small, TEXT, width=WIDTH - 74 - mark)
+
+
+ARCH_LABELS = {"x86_64": "x86-64", "aarch64": "ARM64"}
+
+
+def group_state(app, members):
+    """(label, colour) for a group row: activity first, else how many editions."""
+    states = [entry_state(app, e) for e in members]
+    for label, color in states:
+        if color in (ACCENT, BAD):
+            return label, color
+    editions = len({e.get("family") or e["id"] for e in members})
+    downloaded = sum(1 for _, color in states if color == GOOD)
+    if downloaded:
+        return f"✔ {downloaded} downloaded", GOOD
+    return f"{editions} editions ›", None
 
 
 def family_state(app, versions):
