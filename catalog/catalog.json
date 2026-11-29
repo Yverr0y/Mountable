@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated": "2026-11-24",
+  "updated": "2026-11-28",
   "categories": [
     {
       "id": "linux",
@@ -7568,16 +7568,16 @@
     {
       "id": "tails",
       "name": "Tails",
-      "version": "7.17.1",
+      "version": "7.18",
       "category": "privacy",
       "arch": "x86_64",
       "description": "Amnesic live system that routes everything through Tor; USB image",
       "homepage": "https://tails.net/",
       "publisher": "The Tor Project",
-      "url": "https://download.tails.net/tails/stable/tails-amd64-7.17.1/tails-amd64-7.17.1.img",
-      "filename": "tails-amd64-7.17.1.img",
+      "url": "https://download.tails.net/tails/stable/tails-amd64-7.18/tails-amd64-7.18.img",
+      "filename": "tails-amd64-7.18.img",
       "size": 1904214016,
-      "sha256": "2dc53d11973626533379680d3cfedca91d0bbd66fe244eb1d9ee667a5ee2637a",
+      "sha256": "643155832bee9748f4179ebecb5db4407ab4f9ce6b29c6ab5af1305009d4ddf5",
       "compression": null,
       "mode": "disk"
     },
