@@ -1,7 +1,7 @@
 {
   "app_name": "Mountable",
   "package_name": "mountable",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Present disk images over USB as a bootable drive",
   "store": {
     "summary": "Boot computers from ISOs and disk images over USB",

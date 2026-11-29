@@ -516,6 +516,13 @@ class Home(ListScreen):
             text, color = connection_summary(status)
             ui.text(text, (rect.right - 9, rect.y + 5), ui.small, color, align="right")
             ui.text(mounted_name(mounted), (rect.x + 9, rect.y + 20), ui.big, TEXT, width=rect.w - 18)
+        elif status and not status.get("udc"):
+            # The OS has no USB device controller, as on Raspberry Pi OS images
+            # that leave the dwc2 overlay out. Nothing can be mounted.
+            pygame.draw.rect(ui.surface, ACCENT, rect, 1, border_radius=6)
+            ui.text("USB device mode is off", (rect.x + 9, rect.y + 5), ui.bold, ACCENT)
+            ui.text("Add dtoverlay=dwc2 to config.txt and restart.", (rect.x + 9, rect.y + 23),
+                    ui.small, DIM, width=rect.w - 18)
         else:
             ui.text("Nothing mounted", (rect.x + 9, rect.y + 5), ui.bold, DIM)
             ui.text("Choose an image to present it as a USB drive.", (rect.x + 9, rect.y + 23),

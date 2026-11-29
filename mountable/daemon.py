@@ -2,7 +2,8 @@
 
 Runs as root and owns everything that outlives the UI: the mounted image and
 running downloads. Clients send one JSON request per connection over a Unix
-socket and get one JSON reply.
+socket and get one JSON reply. The socket is open to root, the access group
+and the user who started the service from the app.
 
 It runs either all the time as a system service, or only while it is needed:
 started by the app with --exit-when-idle, it stops once the app has closed
@@ -10,7 +11,6 @@ and nothing is mounted or downloading.
 """
 
 import argparse
-import grp
 import json
 import os
 import shutil
@@ -21,7 +21,7 @@ import time
 
 from . import catalog, drive, gadget, images, updates
 from .config import (ACCESS_GROUP, CHOICES, IMAGES_DIR, RUN_DIR, SHARED_DIR, SOCKET_PATH,
-                     load_settings, save_setting)
+                     access_gid, load_settings, save_setting)
 from .downloads import ACTIVE, DownloadManager, verified_files
 
 downloads = DownloadManager()
@@ -281,10 +281,16 @@ def main():
     parser = argparse.ArgumentParser(prog="mountable.daemon", description="Mountable service")
     parser.add_argument("--exit-when-idle", action="store_true",
                         help="stop once the app has closed and nothing is mounted or downloading")
+    parser.add_argument("--owner", type=int, metavar="UID", default=0,
+                        help="user who may use the service without being in the access group")
     args = parser.parse_args()
     if os.geteuid() != 0:
         sys.exit("mountable service must run as root")
-    gid = grp.getgrnam(ACCESS_GROUP).gr_gid
+    gid = access_gid()
+    if gid is None:
+        print(f"group {ACCESS_GROUP} does not exist: only root and the owner can use the service",
+              file=sys.stderr)
+        gid = 0
     RUN_DIR.mkdir(parents=True, exist_ok=True)
     IMAGES_DIR.mkdir(parents=True, exist_ok=True)
     os.chown(IMAGES_DIR, 0, gid)
@@ -299,7 +305,7 @@ def main():
 
     SOCKET_PATH.unlink(missing_ok=True)
     with Server(str(SOCKET_PATH), Handler) as server:
-        os.chown(SOCKET_PATH, 0, gid)
+        os.chown(SOCKET_PATH, args.owner, gid)
         os.chmod(SOCKET_PATH, 0o660)
         if args.exit_when_idle:
             threading.Thread(target=_exit_when_idle, args=(server,), daemon=True).start()

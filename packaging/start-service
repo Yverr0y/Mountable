@@ -12,9 +12,14 @@ if systemctl cat "$UNIT" >/dev/null 2>&1; then
 fi
 
 # Otherwise run it for as long as it is needed: it stops by itself once the
-# app has closed and nothing is mounted or downloading.
+# app has closed and nothing is mounted or downloading. The user who gave the
+# password owns the service's socket, so the app can use it.
+set -- /usr/bin/python3 -m mountable.daemon --exit-when-idle
+if [ -n "${SUDO_UID:-}" ]; then
+    set -- "$@" --owner "$SUDO_UID"
+fi
 exec systemd-run --quiet --collect --unit="$UNIT" \
     --description="Mountable USB image service" \
     -p RuntimeDirectory=mountable -p RuntimeDirectoryPreserve=yes \
     -E PYTHONPATH=/usr/lib/mountable -E PYTHONUNBUFFERED=1 \
-    /usr/bin/python3 -m mountable.daemon --exit-when-idle
+    "$@"

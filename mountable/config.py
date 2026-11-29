@@ -1,5 +1,6 @@
 """Paths and settings shared by the service and the UI."""
 
+import grp
 import json
 import os
 from pathlib import Path
@@ -13,8 +14,9 @@ BUNDLED_CATALOG = Path(__file__).resolve().parent.parent / "catalog" / "catalog.
 # Run through sudo by the app to start the service when it is not running.
 START_HELPER = Path(__file__).resolve().parent.parent / "start-service"
 
-# Group allowed to talk to the service and to manage files in IMAGES_DIR.
-ACCESS_GROUP = "users"
+# Group allowed to talk to the service and to manage files in IMAGES_DIR: the
+# device's administrators, who can become root anyway.
+ACCESS_GROUP = "sudo"
 
 # File types offered for mounting. Anything else in IMAGES_DIR is ignored.
 IMAGE_EXTENSIONS = {".iso", ".img", ".raw", ".dd", ".bin", ".ima", ".dsk", ".hdd", ".usb"}
@@ -50,6 +52,14 @@ CHOICES = {
     "files_drive_format": ["fat32", "exfat"],
     "files_drive_size_mb": [256, 1024, 2048, 4096, 8192],
 }
+
+
+def access_gid():
+    """The access group's id, or None where the group does not exist."""
+    try:
+        return grp.getgrnam(ACCESS_GROUP).gr_gid
+    except KeyError:
+        return None
 
 
 def load_settings():

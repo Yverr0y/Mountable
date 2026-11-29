@@ -8,16 +8,8 @@ import os
 import subprocess
 import time
 
-from .client import ServiceError, call
+from .client import ServiceDenied, ServiceError, call
 from .config import START_HELPER
-
-
-def running():
-    try:
-        call("status", timeout=5)
-        return True
-    except ServiceError:
-        return False
 
 
 def start(password=None):
@@ -39,9 +31,13 @@ def start(password=None):
         return "Starting the service timed out"
     if result.returncode == 0:
         for _ in range(40):
-            if running():
+            try:
+                call("status", timeout=5)
                 return ""
-            time.sleep(0.25)
+            except ServiceDenied as e:   # already running, started by someone else
+                return str(e)
+            except ServiceError:
+                time.sleep(0.25)
         return "The service did not start"
     message = result.stderr.strip()
     if "sudoers" in message or "not allowed" in message:

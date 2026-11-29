@@ -64,6 +64,20 @@ Flip it towards the top of the device. This is REQUIRED.
 
 Place your own images in `/srv/mountable/images` or just download them from the provided catalog.
 
+### Access
+
+Mountable is for the device's administrators. The app can be used by members of
+the `sudo` group and by whoever typed the password to start it, and members of
+the `sudo` group can copy images into `/srv/mountable/images`.
+
+### Other operating systems
+
+Mountable needs the USB port in device mode, which Raspberry Pi OS and images
+based on it leave off. The app says so on its home screen. To turn it on, add
+this line under `[all]` in `/boot/firmware/config.txt` and restart:
+
+    dtoverlay=dwc2
+
 ## License
 
 Mountable is free software under the GNU General Public License, version 3.

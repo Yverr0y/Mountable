@@ -8,13 +8,12 @@ presented over USB it is attached at SHARED_DIR, where files can be added and
 read on this device; it is detached before a computer gets it.
 """
 
-import grp
 import os
 
 import shutil
 import subprocess
 
-from .config import ACCESS_GROUP, FILES_DRIVE, SHARED_DIR
+from .config import FILES_DRIVE, SHARED_DIR, access_gid
 
 LABEL = "MOUNTABLE"
 FORMATS = {
@@ -81,7 +80,7 @@ def attach():
     # be hidden once the drive is attached over it.
     SHARED_DIR.mkdir(parents=True, exist_ok=True)
     os.chmod(SHARED_DIR, 0o555)
-    gid = grp.getgrnam(ACCESS_GROUP).gr_gid
+    gid = access_gid() or 0
     options = f"loop,uid=0,gid={gid},umask=002,noatime"
     result = subprocess.run(["mount", "-o", options, str(FILES_DRIVE), str(SHARED_DIR)],
                             capture_output=True, text=True)

@@ -51,21 +51,27 @@ def find_udc():
         return None
 
 
-def host_devices():
-    """Devices on the unit's own USB bus.
+def host_devices(udc):
+    """Devices on the USB bus of the controller that acts as the drive.
 
-    The internal hub is only connected to the SoC when the Host/Slave switch
-    is set to Host, so any device here means the port cannot act as a drive.
+    The Cardputer Zero's internal hub is only connected to that controller
+    when the Host/Slave switch is set to Host, so any device here means the
+    port cannot act as a drive. Other controllers are left out: boards such as
+    the Raspberry Pi 4 have their USB-A ports on a separate one.
     """
     found = []
+    if not udc:
+        return found
     try:
+        controller = Path(f"/sys/class/udc/{udc}/device").resolve()
         entries = sorted(Path("/sys/bus/usb/devices").iterdir())
     except OSError:
         return found
     for dev in entries:
         if dev.name.startswith("usb") or not (dev / "idVendor").exists():
             continue
-        found.append(f"{_read(dev / 'idVendor')}:{_read(dev / 'idProduct')}")
+        if controller in dev.resolve().parents:
+            found.append(f"{_read(dev / 'idVendor')}:{_read(dev / 'idProduct')}")
     return found
 
 
@@ -121,7 +127,7 @@ def status():
         "udc": udc,
         "udc_state": _read(f"/sys/class/udc/{udc}/state", "unknown") if udc else "none",
         "speed": _read(f"/sys/class/udc/{udc}/current_speed", "unknown") if udc else "unknown",
-        "switch": "host" if host_devices() else "device",
+        "switch": "host" if host_devices(udc) else "device",
         "mounted": mounted(),
     }
 
@@ -210,7 +216,7 @@ def mount(path=None, mode="disk", writable=False, files_drive=None):
             raise GadgetError("kernel has no USB gadget support")
         udc = find_udc()
         if not udc:
-            raise GadgetError("no USB device controller (is dtoverlay=dwc2 set?)")
+            raise GadgetError("USB device mode is off; set dtoverlay=dwc2")
 
         serial = _read("/etc/machine-id", "0000000000000001")[:16]
         try:
