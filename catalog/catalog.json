@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated": "2026-12-15",
+  "updated": "2026-12-16",
   "categories": [
     {
       "id": "linux",
@@ -4396,16 +4396,16 @@
     {
       "id": "opensuse-tumbleweed",
       "name": "openSUSE Tumbleweed",
-      "version": "20261210",
+      "version": "20261214",
       "category": "linux",
       "arch": "x86_64",
       "description": "Rolling openSUSE release with current packages; offline DVD installer",
       "homepage": "https://get.opensuse.org/tumbleweed/",
       "publisher": "openSUSE Project",
-      "url": "https://download.opensuse.org/tumbleweed/iso/openSUSE-Tumbleweed-DVD-x86_64-Snapshot20261210-Media.iso",
-      "filename": "openSUSE-Tumbleweed-DVD-x86_64-Snapshot20261210-Media.iso",
-      "size": 4663017472,
-      "sha256": "231a92dcbe4bf78bd4c0528c77d1532489b06fd80560c3541b9c7e5761a4a153",
+      "url": "https://download.opensuse.org/tumbleweed/iso/openSUSE-Tumbleweed-DVD-x86_64-Snapshot20261214-Media.iso",
+      "filename": "openSUSE-Tumbleweed-DVD-x86_64-Snapshot20261214-Media.iso",
+      "size": 4668260352,
+      "sha256": "8a170e93bb5c4f3351f198f67d4e4b7649687eab0159d3cb321fc1d802216166",
       "compression": null,
       "mode": "disk"
     },
@@ -8354,7 +8354,7 @@
     {
       "id": "bazzite",
       "name": "Bazzite",
-      "version": "2026-11-25",
+      "version": "2026-12-16",
       "category": "gaming",
       "arch": "x86_64",
       "description": "Fedora-based atomic gaming desktop with Steam; KDE live installer for AMD/Intel graphics",
@@ -8362,8 +8362,8 @@
       "publisher": "Universal Blue",
       "url": "https://download.bazzite.gg/bazzite-stable-live-amd64.iso",
       "filename": "bazzite-stable-live-amd64.iso",
-      "size": 8391254016,
-      "sha256": "ce07fdca9911919f8f97096b5ed2efe9fa00b2fc50090cb5ddaa090ba3a76e26",
+      "size": 8154832896,
+      "sha256": "b05827eecbe1193be1e982f95439727cf61c4b9991513605257b2d82e4813aed",
       "compression": null,
       "mode": "disk"
     },
