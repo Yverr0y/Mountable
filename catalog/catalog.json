@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated": "2026-12-16",
+  "updated": "2026-12-17",
   "categories": [
     {
       "id": "linux",
@@ -8408,7 +8408,7 @@
     {
       "id": "bazzite",
       "name": "Bazzite",
-      "version": "2026-12-16",
+      "version": "2026-12-17",
       "category": "gaming",
       "arch": "x86_64",
       "description": "Fedora-based atomic gaming desktop with Steam; KDE live installer for AMD/Intel graphics",
@@ -8416,8 +8416,8 @@
       "publisher": "Universal Blue",
       "url": "https://download.bazzite.gg/bazzite-stable-live-amd64.iso",
       "filename": "bazzite-stable-live-amd64.iso",
-      "size": 8154832896,
-      "sha256": "b05827eecbe1193be1e982f95439727cf61c4b9991513605257b2d82e4813aed",
+      "size": 8068100096,
+      "sha256": "526ab76a6febb9f49610de09fbfdfddb80f19814566803f92cca6d3a98096001",
       "compression": null,
       "mode": "disk"
     },
